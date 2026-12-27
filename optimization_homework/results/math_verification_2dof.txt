@@ -1,0 +1,94 @@
+========================================================================
+  AŞAMA 5: 2-DOF DÜZLEMSEL KOL — SAYISAL MATEMATİKSEL DOĞRULAMA
+========================================================================
+Kol uzunlukları : L1 = 0.40 m, L2 = 0.40 m
+Hedef konum     : p* = [0.5000, 0.4000]^T m
+Başlangıç açısı : theta^(0) = [30.0°, 45.0°]^T = [0.523599, 0.785398]^T rad
+Yumuşatma       : lambda = 0.0500
+Zemin kısıtı    : y(theta) >= 0.10 m
+Açı sınırları   : theta_1 in [0°, 150°], theta_2 in [0°, 135°]
+
+[Doğrulama] Analitik vs Sonlu Fark Gradyan maks fark : 1.723e-10
+[Doğrulama] Analitik vs Sonlu Fark Hessian maks fark : 6.907e-11
+
+--- İterasyon k = 0 ---
+  theta^(0) [rad] = [ 0.523599,  0.785398]^T  | [deg] = [ 30.0000°,  45.0000°]^T
+  p^(0)     [m]   = [ 0.449938,  0.586370]^T
+  e^(0) = p - p*  = [-0.050062,  0.186370]^T  (||e|| = 192.9770 mm)
+  f(theta^(0))    = 0.03724013
+  g_zemin = y-0.10  =  0.486370 m  (UYGUN)
+  Jacobian J^(0)  = [[-0.586370, -0.386370],
+                       [ 0.449938,  0.103528]]
+  Gradyan grad_f    = [ 0.226420,  0.077274]^T  (||grad|| = 0.239243)
+  Hessian H^(0)   = [[ 1.019034,  0.412624],
+                       [ 0.412624,  0.286350]]
+  Gauss-Newton H_GN = [[ 1.192548,  0.546274],
+                       [ 0.546274,  0.420000]]
+  H özdeğerleri     = [ 0.100908,  1.204475]  (Pozitif Tanımlı (yerel konveks))
+  Newton sönümleme  = 0.0000
+  Arama yönü d^(0) = [-0.271102,  0.120793]^T rad
+  Armijo adım alpha = 1.0000
+
+--- İterasyon k = 1 ---
+  theta^(1) [rad] = [ 0.252497,  0.906192]^T  | [deg] = [ 14.4670°,  51.9210°]^T
+  p^(1)     [m]   = [ 0.547533,  0.466440]^T
+  e^(1) = p - p*  = [ 0.047533,  0.066440]^T  (||e|| = 81.6929 mm)
+  f(theta^(1))    = 0.01107811
+  g_zemin = y-0.10  =  0.366440 m  (UYGUN)
+  Jacobian J^(1)  = [[-0.466440, -0.366511],
+                       [ 0.547533,  0.160217]]
+  Gradyan grad_f    = [ 0.001303, -0.001474]^T  (||grad|| = 0.001968)
+  Hessian H^(1)   = [[ 1.020686,  0.453426],
+                       [ 0.453426,  0.356066]]
+  Gauss-Newton H_GN = [[ 1.134719,  0.517359],
+                       [ 0.517359,  0.420000]]
+  H özdeğerleri     = [ 0.126215,  1.250537]  (Pozitif Tanımlı (yerel konveks))
+  Newton sönümleme  = 0.0000
+  Arama yönü d^(1) = [-0.007175,  0.013276]^T rad
+  Armijo adım alpha = 1.0000
+
+--- İterasyon k = 2 ---
+  theta^(2) [rad] = [ 0.245322,  0.919468]^T  | [deg] = [ 14.0559°,  52.6816°]^T
+  p^(2)     [m]   = [ 0.546001,  0.464630]^T
+  e^(2) = p - p*  = [ 0.046001,  0.064630]^T  (||e|| = 79.3290 mm)
+  f(theta^(2))    = 0.01106372
+  g_zemin = y-0.10  =  0.364630 m  (UYGUN)
+  Jacobian J^(2)  = [[-0.464630, -0.367482],
+                       [ 0.546001,  0.157977]]
+  Gradyan grad_f    = [ 0.000001,  0.000018]^T  (||grad|| = 0.000018)
+  Hessian H^(2)   = [[ 1.017705,  0.451963],
+                       [ 0.451963,  0.357965]]
+  Gauss-Newton H_GN = [[ 1.127996,  0.513998],
+                       [ 0.513998,  0.420000]]
+  H özdeğerleri     = [ 0.128295,  1.247375]  (Pozitif Tanımlı (yerel konveks))
+  Newton sönümleme  = 0.0000
+  Arama yönü d^(2) = [ 0.000048, -0.000111]^T rad
+  Armijo adım alpha = 1.0000
+
+--- İterasyon k = 3 ---
+  theta^(3) [rad] = [ 0.245370,  0.919357]^T  | [deg] = [ 14.0587°,  52.6753°]^T
+  p^(3)     [m]   = [ 0.546019,  0.464638]^T
+  e^(3) = p - p*  = [ 0.046019,  0.064638]^T  (||e|| = 79.3467 mm)
+  f(theta^(3))    = 0.01106372
+  g_zemin = y-0.10  =  0.364638 m  (UYGUN)
+  Jacobian J^(3)  = [[-0.464638, -0.367472],
+                       [ 0.546019,  0.158000]]
+  Gradyan grad_f    = [-0.000000,  0.000000]^T  (||grad|| = 0.000000)
+  Hessian H^(3)   = [[ 1.017730,  0.451978],
+                       [ 0.451978,  0.357952]]
+  Gauss-Newton H_GN = [[ 1.128052,  0.514026],
+                       [ 0.514026,  0.420000]]
+  H özdeğerleri     = [ 0.128278,  1.247404]  (Pozitif Tanımlı (yerel konveks))
+
+========================================================================
+  SCIPY SLSQP NİHAİ DOĞRULAMA & KKT KONTROLÜ
+========================================================================
+  Başarılı mı?    : True (Optimization terminated successfully)
+  İterasyon       : 9
+  theta* [rad]    : [ 0.245370,  0.919357]^T
+  theta* [deg]    : [ 14.0587°,  52.6753°]^T
+  p(theta*) [m]   : [ 0.546019,  0.464638]^T  (||e*|| = 79.3467 mm)
+  f(theta*)       : 0.01106372
+  g_zemin(theta*) : 0.364638 m (>0 => aktif değil, mu* = 0)
+  ||grad_f(th*)|| : 1.517e-09  (İç nokta KKT: grad_f = 0)
+  3. Newton adımı ile SLSQP farkı: ||theta^(3) - theta*|| = 1.114e-08 rad
