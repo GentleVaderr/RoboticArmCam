@@ -1,127 +1,135 @@
-# Kameradan İnsan Kol Hareketlerini Gerçek Zamanlı Takip Edip Taklit Eden Robotik Kol
+<div align="center">
 
-Bilgisayar Mühendisliği bitirme projesi kapsamında geliştirilmiş, **OpenCV + MediaPipe (Pose & Hands)** tabanlı gerçek zamanlı insan kolu takip ve **modüler sürücü (driver) mimarili** robotik kol kontrol yazılımıdır.
+# RoboticArmCam
 
-Sistem şu anda bilgisayar kameranızdan sağ kol hareketlerinizi (omuz yaw/pitch, dirsek pitch ve başparmak-işaret parmağı tutucu açıklığı) 3 boyutlu olarak algılayıp **PyBullet** 3B fizik simülasyonundaki **KUKA LBR iiwa** robotik kolunu anlık olarak hareket ettirir. İleride fiziksel donanım (**Raspberry Pi + PCA9685 + 3B baskı kol**) geldiğinde **ana koda (`main.py`) hiç dokunmadan** yalnızca `config.py` üzerinden çalışma modunu değiştirerek donanıma geçiş yapılabilir.
+**Kameraya kolunu göster, robot kol aynısını yapsın.**<br>
+Sağ kolunuzu kameradan 3B olarak takip eder ve simülasyondaki 7 eklemli KUKA iiwa robotuna gerçek zamanlı aktarır.
 
----
+![Python](https://img.shields.io/badge/Python-3.10%2B-89b4fa?style=flat-square&labelColor=181825)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose%20%2B%20Hands-a6e3a1?style=flat-square&labelColor=181825)
+![PyBullet](https://img.shields.io/badge/PyBullet-KUKA%20iiwa-fab387?style=flat-square&labelColor=181825)
 
-## Proje Mimarisi ve Klasör Yapısı
+<img src="docs/images/demo.gif" width="860" alt="Solda takip edilen kol ve açı paneli, sağda aynı hareketi yapan KUKA iiwa robotu">
 
-```text
-BitirmeProje/
-├── config.py                  # Kamera, EMA/deadband, eklem limitleri, PyBullet & RPi ayarları
-├── vision_tracker.py          # OpenCV + MediaPipe (Pose + Hands) 3B kol & tutucu takibi
-├── kinematics_filter.py       # 3B vektör kinematiği, EMA filtresi, deadband, occlusion koruması
-├── main.py                    # Ana uygulama döngüsü ve gerçek zamanlı HUD ekranı
-├── requirements.txt           # Python bağımlılıkları
-├── README.md                  # Kurulum ve kullanım kılavuzu
-└── drivers/
-    ├── __init__.py            # Sürücü fabrikası (create_driver)
-    ├── base_driver.py         # Soyut temel sürücü sınıfı (BaseRobotDriver)
-    ├── pybullet_driver.py     # PyBullet 3B fizik simülatörü sürücüsü (KUKA iiwa + 3B tutucu)
-    └── rpi_driver.py          # Raspberry Pi + PCA9685 (adafruit_servokit) sürücüsü
+<sub>Görüntü projenin kendi filtresi, bilgi paneli ve robot sürücüsüyle üretildi. Kamera yerine yapay bir iskelet kullanıldı.</sub>
+
+</div>
+
+Bilgisayar Mühendisliği bitirme projesidir. Robot şu anda simülasyonda çalışır; fiziksel kol için Raspberry Pi sürücüsünün taslağı hazırdır.
+
+## Neler yapar?
+
+- **Kolu 3B takip eder.** Omuzun yatay dönüşünü, omuzun kalkışını ve dirseğin bükülmesini hesaplar.
+- **Eli tutucuya çevirir.** Başparmak ile işaret parmağının arası tutucunun açıklığını belirler. Ölçü avuç içine oranlandığı için kameraya uzaklığınız sonucu az etkiler.
+- **Titremeyi azaltır.** Açılar yumuşatılır, çok küçük değişimler yok sayılır ve her eklem güvenli sınırları içinde tutulur.
+- **Kol kaybolunca durur.** Kol veya el görüntüden çıkarsa robot son güvenli açısında bekler.
+- **Omuz sıçramasını önler.** Kol aşağı sarkarken yatay dönüş güvenilir ölçülemez, bu yüzden son değer korunur.
+
+## Nasıl çalışır?
+
+```mermaid
+flowchart LR
+    K[Kamera] --> V["Kol ve el takibi<br>vision_tracker.py"]
+    V --> F["Açı hesabı ve filtre<br>kinematics_filter.py"]
+    F --> D{"Sürücü<br>drivers/"}
+    D --> S["PyBullet simülasyonu"]
+    D --> R["Raspberry Pi + PCA9685<br>(taslak)"]
 ```
 
-### Veri Akışı
-```text
-Kamera (640x480)
-   └─► ArmVisionTracker (MediaPipe Pose 3B + Hands)
-         └─► ArmKinematicsFilter (3B Vektör Açıları → Clamp → EMA → Deadband)
-               └─► BaseRobotDriver (Soyut Arayüz)
-                     ├──► PyBulletDriver  (ACTIVE_MODE = SIMULATION)
-                     └──► RPiDriver       (ACTIVE_MODE = HARDWARE)
-```
+`main.py` hangi robotun bağlı olduğunu bilmez, yalnızca ortak sürücü arayüzüyle konuşur. Simülasyondan gerçek kola geçmek için ana kodu değiştirmek gerekmez.
 
----
+## Kurulum
 
-## Teknik Özellikler
+Kamera ve Python 3.10 veya üzeri gerekir.
 
-- **3B Vektör Kinematiği (`kinematics_filter.py`):**
-  - MediaPipe'ın metrik 3B koordinatlarından (`pose_world_landmarks`) omuz yatay dönüşü (`shoulder_yaw`), omuz dikey kaldırması (`shoulder_pitch`) ve dirsek bükülmesi (`elbow_pitch`) hesaplanır.
-  - **Omuz Tekillik (Gimbal Lock) Koruması:** Kol vücudun yanında tamamen dik sarkarken yatay izdüşüm sıfıra yaklaştığında `shoulder_yaw` açısı kilitlenerek ani sıçramalar önlenir.
-  - **Mesafe-Bağımsız Tutucu (Gripper):** Başparmak ucu (4) – işaret parmağı ucu (8) mesafesi avuç içi uzunluğuna (0–9) oranlanır; kameraya yaklaşıp uzaklaşsanız bile tutucu açısı tutarlı kalır.
-- **Titreşim Giderme ve Güvenlik:**
-  - **EMA (Üstel Hareketli Ortalama) Filtresi** + **Deadband (Ölü Bölge)** + **Mekanik Açı Sınırlandırması (Clamping)**.
-  - **Occlusion (Kapanma) Koruması:** Kol veya el kameradan çıktığında ya da görünürlük skoru düştüğünde program çökmez, son güvenli açıyı korur.
-- **Çift MediaPipe API Uyumluluğu:** Hem `mediapipe <= 0.10.30` (`mp.solutions`) hem de `mediapipe >= 0.10.31` (`mediapipe.tasks.vision`, ilk çalıştırmada `.task` modellerini otomatik indirir) sürümlerinde sorunsuz çalışır.
-
----
-
-## Kurulum (Windows / Linux / macOS)
-
-> **Not (Windows & PyBullet):** Python **3.10** veya **3.11** ortamında `pybullet` ön derlenmiş paket (wheel) olarak zahmetsizce kurulur. Python 3.12+ kullanıyorsanız PyBullet kaynak koddan derleme için *Microsoft C++ Build Tools* isteyebilir.
-
-### 1. Sanal Ortam (Virtual Environment) Oluşturma
-
-Windows PowerShell:
 ```powershell
+git clone https://github.com/GentleVaderr/RoboticArmCam.git
+cd RoboticArmCam
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-```
-
-Linux / macOS:
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-```
-
-### 2. Bağımlılıkları Yükleme
-
-```bash
 pip install -r requirements.txt
-```
-
----
-
-## Çalıştırma
-
-### Simülasyon Modu (Varsayılan — PyBullet 3B)
-```bash
 python main.py
 ```
 
-### Komut Satırından Mod Seçimi (İsteğe Bağlı)
-```bash
-python main.py --mode simulation
-python main.py --mode hardware
-```
+Linux ve macOS'ta sanal ortamı `python3 -m venv .venv` ile kurup `source .venv/bin/activate` ile açın.
 
-### Klavye Kısayolları
+> [!NOTE]
+> Windows'ta PyBullet kurulurken derleme hatası alırsanız Python 3.10 veya 3.11 kullanın ya da *Microsoft C++ Build Tools* kurun.
+
+## Kullanım
+
+Kameranın karşısına, sağ kolunuz ve omzunuz görünecek şekilde geçin.
+
 | Tuş | İşlev |
-| --- | --- |
-| `q` veya `ESC` | Kamera, MediaPipe ve PyBullet kaynaklarını temiz biçimde kapatır |
-| `r` | Filtreyi ve robotik kolu güvenli başlangıç pozisyonuna sıfırlar |
+|---|---|
+| `Q` veya `Esc` | Programı kapatır |
+| `R` | Robotu güvenli başlangıç duruşuna döndürür |
 
----
+Tuşlar kamera penceresi seçiliyken çalışır.
 
-## PyBullet Eksen Yönü ve Ofset Kalibrasyonu
+## Ayrıntılar
 
-Robotun kameradaki hareketlerinize göre ters yönde dönmesi veya farklı bir başlangıç duruşu istemeniz durumunda `config.py` içindeki `PYBULLET_CONFIG.joint_mapping` tablosunu düzenlemeniz yeterlidir:
+<details>
+<summary><b>Açı sınırları ve robota aktarım</b></summary>
 
-```python
-"shoulder_yaw": PyBulletJointMap(
-    joint_index=0,
-    direction=-1.0,   # Hareket ters geliyorsa -1.0 <-> +1.0 yapın
-    offset_deg=0.0,   # Başlangıç açısını kaydırmak için derece ekleyin
-    scale=1.0,        # Hareket hassasiyet çarpanı
-),
+| Hareket | Aralık | KUKA eklemi | Dönüşüm |
+|---|---|---|---|
+| Omuz yatay dönüşü | -90° … 90° | 1 | `-açı` |
+| Omuz kalkışı | 0° … 150° | 2 | `110 - 0.75 × açı` |
+| Dirsek bükülmesi | 0° … 135° | 4 | `0.85 × açı` |
+| Tutucu | 0° … 90° | yok | Uçta çizilen renkli çeneler |
+
+KUKA modelinde parmak bulunmadığı için tutucu yalnızca görsel olarak gösterilir. Diğer dört eklem sabit durur.
+
+</details>
+
+<details>
+<summary><b>Sık değiştirilen ayarlar (config.py)</b></summary>
+
+| Ayar | Varsayılan | Ne işe yarar? |
+|---|---|---|
+| `TRACKED_ARM` | `"RIGHT"` | Takip edilecek kol, `"LEFT"` da olabilir |
+| `CAMERA_INDEX` | `0` | Birden fazla kamera varsa hangisinin açılacağı |
+| `EMA_ALPHA` | `0.25` | Küçüldükçe hareket yumuşar ama gecikme artar |
+| `DEADBAND_DEGREES` | `1.5` | Bu değerin altındaki açı değişimleri yok sayılır |
+
+Robot ters yöne dönüyorsa `PYBULLET_CONFIG` içindeki ilgili eklemin `direction` değerinin işaretini değiştirin.
+
+</details>
+
+<details>
+<summary><b>Raspberry Pi ile gerçek kola geçiş</b></summary>
+
+Bu sürücü henüz gerçek donanımda denenmedi. Donanım yoksa servo açılarını yalnızca ekrana yazar.
+
+1. Raspberry Pi'de I2C'yi açın: `sudo raspi-config` → Interface Options → I2C.
+2. `pip install adafruit-circuitpython-servokit adafruit-blinka` komutunu çalıştırın.
+3. `config.py` içindeki `RPI_CONFIG` bölümünde servo kanallarını ve sınırlarını kendi kolunuza göre ayarlayın.
+4. `python main.py --mode hardware` ile başlatın.
+
+</details>
+
+<details>
+<summary><b>Klasör yapısı</b></summary>
+
+```text
+├── main.py                  Ana döngü ve bilgi paneli
+├── config.py                Bütün ayarlar
+├── vision_tracker.py        Kamera ve MediaPipe takibi
+├── kinematics_filter.py     Açı hesabı, yumuşatma ve sınırlar
+├── drivers/
+│   ├── base_driver.py       Ortak sürücü arayüzü
+│   ├── pybullet_driver.py   KUKA iiwa simülasyonu
+│   └── rpi_driver.py        Raspberry Pi + PCA9685 taslağı
+└── models/                  MediaPipe model dosyaları
 ```
 
+</details>
+
+## Optimizasyon çalışması
+
+[`feature/optimization`](https://github.com/GentleVaderr/RoboticArmCam/tree/feature/optimization/optimization_homework) dalında aynı robot için farklı bir soru çözülür: kolun ucu verilen noktalara, güvenli bölgeden çıkmadan ve az hareketle nasıl gider? Dört yöntem karşılaştırılır, sonuçlar ve grafikler o dalın sayfasındadır.
+
 ---
 
-## İleride Raspberry Pi + PCA9685 Donanımına Geçiş
-
-1. Raspberry Pi üzerinde I2C arayüzünü etkinleştirin (`sudo raspi-config` → Interface Options → I2C).
-2. Servo sürücü kütüphanesini kurun:
-   ```bash
-   pip install adafruit-circuitpython-servokit adafruit-blinka
-   ```
-3. `config.py` dosyasında yalnızca şu satırı değiştirin:
-   ```python
-   ACTIVE_MODE: OperationMode = OperationMode.HARDWARE
-   ```
-4. Servo kanallarını ve fiziksel açı sınırlarını `config.py` içindeki `RPI_CONFIG.servo_mapping` bölümünden kendi 3B baskı kolunuza göre kalibre edin.
-5. `python main.py` komutunu çalıştırın (`main.py` üzerinde hiçbir değişiklik yapmanız gerekmez).
+<div align="center"><sub><b>Ahmet Furkan Aktaş</b> · Bilgisayar Mühendisliği bitirme projesi</sub></div>
