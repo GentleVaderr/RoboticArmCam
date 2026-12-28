@@ -67,10 +67,9 @@ $$\min_{\theta_1,\dots,\theta_N}\ \sum_{k=1}^{N} \lVert p(\theta_k) - p_k^{*} \r
 
 ## Çalıştırma
 
-Ana projenin [kurulumunu](../README.md#kurulum) `feature/optimization` dalında yaptıktan sonra, projenin kök klasöründe:
+Ana projenin [kurulumunu](../README.md#kurulum) yaptıktan sonra, projenin kök klasöründe:
 
 ```powershell
-git switch feature/optimization
 pip install scipy matplotlib pandas
 python optimization_homework/run_all.py
 ```

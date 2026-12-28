@@ -121,14 +121,15 @@ Bu sürücü henüz gerçek donanımda denenmedi. Donanım yoksa servo açılar�
 │   ├── base_driver.py       Ortak sürücü arayüzü
 │   ├── pybullet_driver.py   KUKA iiwa simülasyonu
 │   └── rpi_driver.py        Raspberry Pi + PCA9685 taslağı
-└── models/                  MediaPipe model dosyaları
+├── models/                  MediaPipe model dosyaları
+└── optimization_homework/   Yörünge optimizasyonu çalışması
 ```
 
 </details>
 
 ## Optimizasyon çalışması
 
-[`feature/optimization`](https://github.com/GentleVaderr/RoboticArmCam/tree/feature/optimization/optimization_homework) dalında aynı robot için farklı bir soru çözülür: kolun ucu verilen noktalara, güvenli bölgeden çıkmadan ve az hareketle nasıl gider? Dört yöntem karşılaştırılır, sonuçlar ve grafikler o dalın sayfasındadır.
+[`optimization_homework`](optimization_homework/README.md) klasöründe aynı robot için farklı bir soru çözülür: kolun ucu verilen noktalara, güvenli bölgeden çıkmadan ve az hareketle nasıl gider? Dört yöntem karşılaştırılır, sonuçlar ve grafikler o klasörün sayfasındadır.
 
 ---
 
